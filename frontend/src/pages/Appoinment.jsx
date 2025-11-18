@@ -27,63 +27,60 @@ const Appoinment = () => {
 
     }
 
-    const getAvailableSlots = async () => {
-        setDocSlots([])
+    const getAvailableSlots = () => {
+        if (!docInfo) {
+            setDocSlots([])
+            return
+        }
 
-        //getting  current date
-        let today = new Date()
+        const slotsData = []
+        const today = new Date()
+        const now = new Date()
 
         for (let i = 0; i < 7; i++) {
-            //getting date with idex
-            let currentDate = new Date(today)
-            currentDate.setDate(today.getDate() + i)
+            const dayDate = new Date(today)
+            dayDate.setHours(0, 0, 0, 0)
+            dayDate.setDate(today.getDate() + i)
 
-            //setting end time of the date with index
-            let endTime = new Date()
-            endTime.setDate(today.getDate() + i)
+            const daySlots = []
+            const slotCursor = new Date(dayDate)
+            slotCursor.setHours(10, 0, 0, 0)
+            const endTime = new Date(dayDate)
             endTime.setHours(21, 0, 0, 0)
 
-            // setting hours
-            if (today.getDate() === currentDate.getDate()) {
-                currentDate.setHours(currentDate.getHours() > 10 ? currentDate.getHours() + 1 : 10)
-                currentDate.setMinutes(currentDate.getMinutes() > 30 ? 30 : 0)
+            while (slotCursor < endTime) {
+                const slotDateKey = `${slotCursor.getDate()}_${slotCursor.getMonth() + 1}_${slotCursor.getFullYear()}`
+                const formattedTime = slotCursor.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
-            } else {
-                currentDate.setHours(10)
-                currentDate.setMinutes(0)
+                const isBooked = !!docInfo.slots_booked?.[slotDateKey]?.includes(formattedTime)
+                const isPast = slotCursor <= now
+
+                daySlots.push({
+                    datetime: new Date(slotCursor),
+                    time: formattedTime,
+                    disabled: isBooked || isPast
+                })
+
+                slotCursor.setMinutes(slotCursor.getMinutes() + 30)
             }
 
-            let timeSlots = []
-
-            while (currentDate < endTime) {
-                let formattedTime = currentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-
-                let day = currentDate.getDate()
-                let month = currentDate.getMonth() + 1
-                let year = currentDate.getFullYear()
-
-                const slotDate = day + "_" + month + "_" + year
-                const slotTime = formattedTime
-
-                const isSlotAvailable = docInfo.slots_booked[slotDate] && docInfo.slots_booked[slotDate].includes(slotTime) ? false : true
-
-                if (isSlotAvailable) {
-                    //add slot to array
-                    timeSlots.push({
-                        datetime: new Date(currentDate),
-                        time: formattedTime
-                    })
-                }
-
-
-
-                // Increment current time by 30 minute
-                currentDate.setMinutes(currentDate.getMinutes() + 30)
-
-            }
-            setDocSlots(prev => ([...prev, timeSlots]))
-
+            slotsData.push({
+                date: new Date(dayDate),
+                slots: daySlots
+            })
         }
+
+        const todayIndex = slotsData.findIndex(day => {
+            const isToday = day.date.toDateString() === new Date().toDateString()
+            const hasEnabled = day.slots.some(slot => !slot.disabled)
+            return isToday && hasEnabled
+        })
+
+        const fallbackIndex = slotsData.findIndex(day => day.slots.some(slot => !slot.disabled))
+
+        setDocSlots(slotsData)
+        setSlotIndex(todayIndex !== -1 ? todayIndex : fallbackIndex !== -1 ? fallbackIndex : 0)
+        setSlotTime('')
     }
 
 
@@ -93,8 +90,16 @@ const Appoinment = () => {
             return navigate('/login')
         }
 
+        const day = docSlots[slotIndex]
+        const selectedSlot = day?.slots.find(slot => slot.time === slotTime && !slot.disabled)
+
+        if (!selectedSlot) {
+            toast.warn('Please select an available slot')
+            return
+        }
+
         try {
-            const date = docSlots[slotIndex][0].datetime
+            const date = selectedSlot.datetime
 
             let day = date.getDate()
             let month = date.getMonth() + 1
@@ -102,7 +107,11 @@ const Appoinment = () => {
 
             const slotDate = day + "_" + month + "_" + year
 
-            const { data } = await axios.post(backendUrl + '/api/user/book-appoinment', { docId, slotDate, slotTime }, { headers: { token } })
+            const { data } = await axios.post(
+                backendUrl + '/api/user/book-appoinment',
+                { docId, slotDate, slotTime: selectedSlot.time },
+                { headers: { token } }
+            )
             if (data.success) {
                 toast.success(data.message)
                 getDoctorsData()
@@ -131,15 +140,18 @@ const Appoinment = () => {
 
 
     useEffect(() => {
-        getAvailableSlots()
+        if (docInfo) {
+            getAvailableSlots()
+        }
     }, [docInfo])
 
     useEffect(() => {
-        console.log(docSlots);
+        setSlotTime('')
+    }, [slotIndex])
 
-    }, [docSlots])
-    const disabled = docSlots[slotIndex]?.length === 0
-    console.log({ docSlots });
+    const selectedDay = docSlots[slotIndex]
+    const allSlotsDisabled = selectedDay ? selectedDay.slots.every(slot => slot.disabled) : true
+    const canBook = !allSlotsDisabled && !!slotTime
 
     return docInfo && (
         <div>
@@ -175,26 +187,39 @@ const Appoinment = () => {
                 <p>Booking Slots</p>
                 <div className='flex gap-3 items-center w-full overflow-x-scroll mt-4'>
                     {
-                        docSlots?.length && docSlots?.map((item, index) => (
-                            console.log({ item }),
-                            <div onClick={() => setSlotIndex(index)} className={`text-center py-6 min-w-[64px] rounded-full cursor-pointer ${slotIndex === index ? 'bg-primary text-white' : 'border border-gray-200'}`} key={index}>
-                                <p>{item[0] && daysOfWeek[item[0].datetime.getDay()]}</p>
-                                <p>{item[0] && item[0].datetime.getDate()}</p>
-                            </div>
-                        ))
+                        docSlots.map((day, index) => {
+                            const isToday = day.date.toDateString() === new Date().toDateString()
+                            return (
+                                <button
+                                    type='button'
+                                    onClick={() => setSlotIndex(index)}
+                                    key={index}
+                                    className={`text-center py-4 px-3 min-w-[72px] rounded-full border transition ${slotIndex === index ? 'bg-primary text-white border-primary' : 'border-gray-200 text-gray-600'} ${isToday && slotIndex !== index ? 'border-primary/60 text-primary' : ''}`}
+                                >
+                                    <p className='text-xs'>{daysOfWeek[day.date.getDay()]}</p>
+                                    <p className='text-lg font-semibold'>{day.date.getDate()}</p>
+                                </button>
+                            )
+                        })
                     }
                 </div>
 
                 <div className='flex items-center gap-3 w-full overflow-x-scroll mt-4'>
-                    {docSlots.length && docSlots[slotIndex].map((item, index) => (
-                        <p onClick={() => setSlotTime(item.time)} className={`text-sm font-light flex-shrink-0 px-5 py-2 rounded-full cursor-pointer ${item.time === slotTime ? 'bg-primary text-white' : 'text-gray-400 border border-gray-300'}`} key={index}>
-                            {item.time.toLowerCase()}
-                        </p>
+                    {selectedDay?.slots.map((slot, index) => (
+                        <button
+                            type='button'
+                            disabled={slot.disabled}
+                            onClick={() => !slot.disabled && setSlotTime(slot.time)}
+                            className={`text-sm font-light flex-shrink-0 px-5 py-2 rounded-full border transition ${slot.disabled ? 'text-gray-300 border-gray-200 cursor-not-allowed bg-gray-100' : slot.time === slotTime ? 'bg-primary text-white border-primary' : 'text-gray-600 border-gray-300'}`}
+                            key={`${slot.time}-${index}`}
+                        >
+                            {slot.time.toLowerCase()}
+                        </button>
                     ))}
                 </div>
                 <button
-                    disabled={disabled}
-                    onClick={bookAppoinment} className={`bg-primary text-white text-sm font-light px-14 py-3 rounded-full my-6 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>Book an Appoinment</button>
+                    disabled={!canBook}
+                    onClick={bookAppoinment} className={`bg-primary text-white text-sm font-light px-14 py-3 rounded-full my-6 ${!canBook ? 'opacity-50 cursor-not-allowed' : ''}`}>Book an Appoinment</button>
             </div>
 
             {/*.... Listing related doctors... */}

@@ -2,9 +2,11 @@ import React, { useContext, useState } from 'react'
 import { assets } from '../assets/assets'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
+import Modal from './Modal'
 
 const Navbar = () => {
     const navigate = useNavigate()
+    const [isOpen, setIsOpen] = useState(false)
 
     const { token, setToken, userData } = useContext(AppContext)
 
@@ -13,8 +15,8 @@ const Navbar = () => {
     const logout = () => {
         setToken(false)
         localStorage.removeItem('token')
+        setIsOpen(false)
     }
-
     return (
         <div className='flex items-center justify-between text-sm py-4 mb-5 border-b border-b-gray-400'>
             {/* <img onClick={() => navigate('/')} className='w-44 cursor-pointer' src={assets.logo} alt="" /> */}
@@ -40,13 +42,13 @@ const Navbar = () => {
                 {
                     token && userData
                         ? <div className='flex items-center gap-2 cursor-pointer group relative'>
-                            <img className='w-8 rounded-full' src={userData.image} alt="" />
+                            <img className='w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover' src={userData.image} alt="" />
                             <img className="w-2.5" src={assets.dropdown_icon} alt="" />
                             <div className='absolute top-0 right-0 pt-14 text-base font-medium text-gray-600 z-20 hidden group-hover:block '>
-                                <div className='min-w-48 bg-stone-100 rounded flex flex-col gap-4 p-4'>
+                                <div className='min-w-48 bg-stone-100 rounded flex flex-col gap-2 p-4'>
                                     <p onClick={() => navigate('my-profile')} className='hover:text-black cursor-pointer'>My Profile</p>
-                                    <p onClick={() => navigate('my-appoinments')} className='hover:text-black cursor-pointer'> My Appoinments</p>
-                                    <p onClick={logout} className='hover:text-black cursor-pointer'>Logout</p>
+                                    <p onClick={() => navigate('my-appoinments')} className='hover:text-black cursor-pointer'>My Appointments</p>
+                                    <p onClick={() => setIsOpen(true)} className='hover:text-black cursor-pointer'>Logout</p>
                                 </div>
                             </div>
                         </div>
@@ -67,6 +69,18 @@ const Navbar = () => {
                     </ul>
                 </div>
             </div>
+            <Modal
+                open={isOpen}
+                onClose={() => setIsOpen(false)}
+                title='Logout'
+                body='Are you sure you want to logout?'
+                actions={
+                    <div className='flex justify-end gap-2'>
+                        <button onClick={() => setIsOpen(false)} className='bg-gray-500 text-white px-4 py-2 rounded-md'>Cancel</button>
+                        <button onClick={logout} className='bg-primary text-white px-4 py-2 rounded-md'>Logout</button>
+                    </div>
+                }
+            />
         </div>
     )
 }

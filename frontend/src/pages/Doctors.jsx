@@ -49,7 +49,7 @@ const Doctors = () => {
             <p className="text-gray-600">Browse through the doctors specialist.</p>
             <div className="flex flex-col sm:flex-row items-start gap-5 mt-5">
                 {/* LEFT FILTER SECTION */}
-                <div className="w-full sm:w-64 flex flex-col gap-4 text-sm text-gray-600 border-r pr-4">
+                <div className="w-full sm:w-64 flex flex-col gap-4 text-sm text-gray-600 border-r pr-4 sticky top-2">
                     {/* SEARCH BAR */}
                     <input
                         type="text"

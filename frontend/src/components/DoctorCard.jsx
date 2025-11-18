@@ -15,7 +15,7 @@ function DoctorCard({ doctorData = [], title, description, showCta = true }) {
             )}
 
             <div className='w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-5 gap-y-6 px-3 sm:px-0'>
-                {doctorData.slice(0, 10).map((item, index) => (
+                {doctorData?.map((item, index) => (
                     <div
                         key={item._id || index}
                         onClick={() => { navigate(`/appoinment/${item._id}`); scrollTo(0, 0) }}
