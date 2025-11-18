@@ -12,7 +12,7 @@ const DoctorsList = () => {
     return (
         <div className='flex flex-col items-center gap-4 text-gray-900 md:mx-10 w-full'>
             <div className='w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pt-5 gap-y-6 px-3 sm:px-0'>
-                {doctors.slice(0, 10).map((item, index) => (
+                {doctors?.map((item, index) => (
                     <div
                         key={item._id || index}
                         className='border border-blue-200 rounded-2xl overflow-hidden relative cursor-pointer hover:-translate-y-2 transition-all duration-300 bg-white flex flex-col h-full shadow-sm'
