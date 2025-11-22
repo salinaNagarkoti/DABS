@@ -13,6 +13,7 @@ const Doctors = () => {
     const navigate = useNavigate();
     const { doctors, backendUrl } = useContext(AppContext);
 
+
     useEffect(() => {
         const applyFilter = async () => {
             let filtered = doctors;

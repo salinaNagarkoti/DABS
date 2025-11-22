@@ -12,6 +12,7 @@ import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css'
+import PaymentSuccess from './pages/PaymentSuccess'
 
 const App = () => {
   return (
@@ -29,6 +30,8 @@ const App = () => {
         <Route path='/my-profile' element={<MyProfile />} />
         <Route path='/my-appoinments' element={<MyAppoinments />} />
         <Route path='/appoinment/:docId' element={<Appoinment />} />
+        <Route path="/payment-success" element={<PaymentSuccess />} />
+
 
       </Routes>
       <Footer />

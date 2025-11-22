@@ -36,6 +36,7 @@ import Gynecologist from './Gynecologist.svg'
 import Neurologist from './Neurologist.svg'
 import Pediatricians from './Pediatricians.svg'
 import myphoto from './myphoto.jpg'
+import hospital from './hospital.jpeg'
 
 
 export const assets = {
@@ -55,7 +56,8 @@ export const assets = {
     dropdown_icon,
     upload_icon,
     stripe_logo,
-    myphoto
+    myphoto,
+    hospital
 }
 
 export const specialityData = [

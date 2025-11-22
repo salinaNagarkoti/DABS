@@ -231,6 +231,85 @@ const searchDoctors = async (req, res) => {
     }
 }
 
+// Content-based recommendation algorithm for top doctors
+const calculateSimilarityScore = (doctor, category = null) => {
+    let score = 0
+
+    // Availability score (40% weight)
+    if (doctor.available) {
+        score += 40
+    }
+
+    // Experience score (30% weight) - parse experience years
+    const experienceMatch = doctor.experience?.match(/(\d+)/)
+    if (experienceMatch) {
+        const years = parseInt(experienceMatch[1])
+        // Normalize: max 30 years = 30 points, scaled
+        score += Math.min((years / 30) * 30, 30)
+    }
+
+    // Category match score (20% weight) - if category provided
+    if (category && doctor.speciality) {
+        const categoryNormalized = category.toLowerCase()
+        const specialityNormalized = doctor.speciality.toLowerCase()
+        if (specialityNormalized === categoryNormalized) {
+            score += 20
+        }
+    } else if (!category) {
+        // If no category, give base score for diversity
+        score += 10
+    }
+
+    // Quality indicators (10% weight)
+    // Check if doctor has complete profile
+    if (doctor.about && doctor.about.length > 50) {
+        score += 5
+    }
+    if (doctor.degree && doctor.degree.length > 0) {
+        score += 5
+    }
+
+    return score
+}
+
+// API to get top doctors using content-based recommendation
+const getTopDoctors = async (req, res) => {
+    try {
+        const { category, limit = 10, excludeId } = req.query
+
+        let doctors = await doctorModel.find({})
+            .select(['-password', '-email'])
+            .lean()
+
+        // Filter by category if provided
+        if (category) {
+            const categoryNormalized = category.toLowerCase()
+            doctors = doctors.filter(doc => 
+                doc.speciality && doc.speciality.toLowerCase() === categoryNormalized
+            )
+        }
+
+        // Exclude specific doctor if provided (useful for related doctors)
+        if (excludeId) {
+            doctors = doctors.filter(doc => doc._id.toString() !== excludeId)
+        }
+
+        // Calculate similarity scores and rank
+        const rankedDoctors = doctors
+            .map(doc => ({
+                ...doc,
+                recommendation_score: calculateSimilarityScore(doc, category)
+            }))
+            .sort((a, b) => b.recommendation_score - a.recommendation_score)
+            .slice(0, parseInt(limit))
+
+        res.json({ success: true, doctors: rankedDoctors })
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: error.message })
+    }
+}
+
 
 export {
     changeAvailability,
@@ -242,5 +321,6 @@ export {
     doctorDashboard,
     doctorProfile,
     updateDoctorProfile,
-    searchDoctors
+    searchDoctors,
+    getTopDoctors
 }
