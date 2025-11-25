@@ -28,13 +28,13 @@ const AllAppoinments = () => {
                     <p>Actions</p>
                 </div>
 
-                {appoinments.map((item, index) => {
+                {appoinments.map((item, index) => (
                     <div className='flex flex-wrap justify-between max-sm:gap-2 sm:grid sm:grid-cols-[0.5fr_3fr_1fr_3fr_3fr_1fr_1fr] items-center text-gray-500 py-3 px-6 border-b hover:bg-gray-50' key={index}>
                         <p className='max-sm:hidden'>{index + 1}</p>
                         <div className='flex items-center gap-2'>
-                            <img className='w-8 rounded-full ' src={item.userData.image} alt="" /><p>{item.userData.name}</p>
+                            <img className='w-12 h-12 sm:w-12 sm:h-12 rounded-full object-cover' src={item.userData.image} alt="" />{" "} <p>{item.userData.name}</p>
                         </div>
-                        <p className='max-sm:hidden'>{calculateAge(item.userData.dob)}</p>
+                        <p className='max-sm:hidden'>{calculateAge(item.userData.dob) || "-"}</p>
                         <p>{slotDateFormat(item.slotDate)},{item.slotTime}</p>
                         <div className='flex items-center gap-2'>
                             <img className='w-8 rounded-full bg-gray-200 ' src={item.docData.image} alt="" /><p>{item.docData.name}</p>
@@ -46,9 +46,8 @@ const AllAppoinments = () => {
                                 ? <p className=' text-green-500 text-xs font-medium'>Completed</p>
                                 : <img onClick={() => cancelAppoinment(item._id)} className='w-10 cursor-pointer ' src={assets.cancel_icon} alt="" />
                         }
-
                     </div>
-                })}
+                ))}
 
             </div>
         </div>

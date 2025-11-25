@@ -84,32 +84,41 @@ const Appoinment = () => {
     }
 
 
+    const buildSlotPayload = () => {
+        const day = docSlots[slotIndex]
+        const selectedSlot = day?.slots.find(slot => slot.time === slotTime && !slot.disabled)
+
+        if (!selectedSlot) {
+            return null
+        }
+
+        const date = selectedSlot.datetime
+        const dayNum = date.getDate()
+        const month = date.getMonth() + 1
+        const year = date.getFullYear()
+
+        return {
+            slotDate: `${dayNum}_${month}_${year}`,
+            slotTime: selectedSlot.time
+        }
+    }
+
     const bookAppoinment = async () => {
         if (!token) {
             toast.warn('Login to book appoinment ')
             return navigate('/login')
         }
 
-        const day = docSlots[slotIndex]
-        const selectedSlot = day?.slots.find(slot => slot.time === slotTime && !slot.disabled)
-
-        if (!selectedSlot) {
+        const slotPayload = buildSlotPayload()
+        if (!slotPayload) {
             toast.warn('Please select an available slot')
             return
         }
 
         try {
-            const date = selectedSlot.datetime
-
-            let day = date.getDate()
-            let month = date.getMonth() + 1
-            let year = date.getFullYear()
-
-            const slotDate = day + "_" + month + "_" + year
-
             const { data } = await axios.post(
                 backendUrl + '/api/user/book-appoinment',
-                { docId, slotDate, slotTime: selectedSlot.time },
+                { docId, ...slotPayload },
                 { headers: { token } }
             )
             if (data.success) {
@@ -125,6 +134,58 @@ const Appoinment = () => {
             console.log(error)
             toast.error(error.message)
 
+        }
+    }
+
+    const cashInHand = async () => {
+        if (!token) {
+            toast.warn('Login to book appoinment ')
+            return navigate('/login')
+        }
+
+        const slotPayload = buildSlotPayload()
+        if (!slotPayload) {
+            toast.warn('Please select an available slot')
+            return
+        }
+
+        try {
+            const { data } = await axios.post(
+                backendUrl + '/api/user/book-appoinment',
+                { docId, ...slotPayload },
+                { headers: { token } }
+            )
+
+            if (!data.success) {
+                toast.error(data.message)
+                return
+            }
+
+            const appoinmentId = data.appoinmentId
+
+            if (!appoinmentId) {
+                toast.warn('Appointment booked. Please confirm cash payment later from My Appointments.')
+                getDoctorsData()
+                return navigate('/my-appoinments')
+            }
+
+            const cashResponse = await axios.post(
+                `${backendUrl}/api/user/payment/cash`,
+                { appoinmentId },
+                { headers: { token } }
+            )
+
+            if (cashResponse.data.success) {
+                toast.success('Appointment booked with cash payment')
+            } else {
+                toast.warn(cashResponse.data.message || 'Appointment booked. Please mark cash payment later from My Appointments.')
+            }
+
+            getDoctorsData()
+            navigate('/my-appoinments')
+        } catch (error) {
+            console.log(error)
+            toast.error(error.message)
         }
     }
 
@@ -217,9 +278,20 @@ const Appoinment = () => {
                         </button>
                     ))}
                 </div>
-                <button
-                    disabled={!canBook}
-                    onClick={bookAppoinment} className={`bg-primary text-white text-sm font-light px-14 py-3 rounded-full my-6 ${!canBook ? 'opacity-50 cursor-not-allowed' : ''}`}>Book an Appoinment</button>
+                <div className='flex flex-wrap gap-3 my-6'>
+                    <button
+                        disabled={!canBook}
+                        onClick={bookAppoinment}
+                        className={`bg-primary text-white text-sm font-light px-10 py-3 rounded-full ${!canBook ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                        Book & Pay Later
+                    </button>
+                    <button
+                        disabled={!canBook}
+                        onClick={cashInHand}
+                        className={`border border-primary text-primary text-sm font-light px-10 py-3 rounded-full ${!canBook ? 'opacity-50 cursor-not-allowed' : 'hover:bg-primary hover:text-white transition'}`}>
+                        Book & Pay Cash
+                    </button>
+                </div>
             </div>
 
             {/*.... Listing related doctors... */}

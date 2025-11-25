@@ -35,7 +35,7 @@ function DoctorAppoinment() {
                         <div className='flex flex-wrap justify-between max-sm:gap-5 max-sm:text-base sm:grid grid-cols-[0.5fr_2fr_1fr_1fr_3fr_1fr_1fr] gap-1 items-center text-gray-500 py-3 px-6 border-b hover:bg-gray-50' key={index}>
                             <p className='max-sm:hidden'>{index + 1}</p>
                             <div className='flex items-center gap-2'>
-                                <img className='w-8 rounded-full' src={item.userData.image} alt="" /> <p>{item.userData.name}</p>
+                                <img className='w-12 h-12 sm:w-12 sm:h-12 rounded-full object-cover' src={item.userData.image} alt="" /> <p>{item.userData.name}</p>
                             </div>
                             <div >
                                 <p className='text-xs inline border border-primary px-2 rounded-full'>

@@ -223,7 +223,8 @@ const bookAppoinment = async (req, res) => {
         return res.json({
             success: true,
             message: "Appointment booked successfully",
-            bookedSlot: { slotDate: finalSlotDate, slotTime: finalSlotTime }
+            bookedSlot: { slotDate: finalSlotDate, slotTime: finalSlotTime },
+            appoinmentId: newAppoinment._id
         });
 
     } catch (error) {
@@ -280,6 +281,43 @@ const cancelAppoinment = async (req, res) => {
     }
 }
 
+// Api to mark cash payment for an appoinment
+const cashPayment = async (req, res) => {
+    try {
+        const { userId } = req.user
+        const { appoinmentId } = req.body
+
+        if (!appoinmentId) {
+            return res.json({ success: false, message: "Missing Appointment Id" })
+        }
+
+        const appoinmentData = await appoinmentModel.findById(appoinmentId)
+
+        if (!appoinmentData) {
+            return res.json({ success: false, message: "Appointment not found" })
+        }
+
+        if (appoinmentData.userId !== userId) {
+            return res.json({ success: false, message: "Unauthorized action" })
+        }
+
+        if (appoinmentData.cancelled) {
+            return res.json({ success: false, message: "Appointment already cancelled" })
+        }
+
+        if (appoinmentData.payment) {
+            return res.json({ success: false, message: "Payment already recorded" })
+        }
+
+        await appoinmentModel.findByIdAndUpdate(appoinmentId, { payment: true })
+
+        res.json({ success: true, message: "Cash payment recorded" })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
 
 
 
@@ -328,11 +366,6 @@ const khaltiInitiate = async (req, res) => {
 };
 
 
-
-
-
-
-
 //API to verify payment of khalti
 
 // VERIFY KHALTI PAYMENT
@@ -378,4 +411,4 @@ const khaltiVerify = async (req, res) => {
 
 
 
-export { registerUser, loginUser, getProfile, updateProfile, bookAppoinment, listAppoinment, cancelAppoinment, khaltiInitiate, khaltiVerify }
+export { registerUser, loginUser, getProfile, updateProfile, bookAppoinment, listAppoinment, cancelAppoinment, cashPayment, khaltiInitiate, khaltiVerify }

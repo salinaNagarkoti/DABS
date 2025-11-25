@@ -98,14 +98,16 @@ const allDoctors = async (req, res) => {
 //api to get all appoinments list
 const appoinmentsAdmin = async (req, res) => {
     try {
-        const appoinments = await appoinmentModel.find({})
-        res.json({ success: true, appoinments })
+        let appoinments = await appoinmentModel.find({});
+        appoinments = appoinments.reverse();  // latest first
+
+        res.json({ success: true, appoinments });
     } catch (error) {
         console.log(error);
-        res.json({ success: false, message: error.message })
-
+        res.json({ success: false, message: error.message });
     }
-}
+};
+
 
 // API for appoinment cancellation
 const appoinmentCancel = async (req, res) => {

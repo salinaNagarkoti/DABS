@@ -1,5 +1,5 @@
 import express from 'express'
-import { registerUser, loginUser, getProfile, updateProfile, bookAppoinment, listAppoinment, cancelAppoinment, khaltiInitiate, khaltiVerify } from '../controllers/userController.js'
+import { registerUser, loginUser, getProfile, updateProfile, bookAppoinment, listAppoinment, cancelAppoinment, cashPayment, khaltiInitiate, khaltiVerify } from '../controllers/userController.js'
 import authUser from '../middlewares/authUser.js'
 import upload from '../middlewares/multer.js'
 
@@ -13,6 +13,7 @@ userRouter.post('/update-profile', authUser, upload.single('image'), updateProfi
 userRouter.post('/book-appoinment', authUser, bookAppoinment)
 userRouter.get('/appoinments', authUser, listAppoinment)
 userRouter.post('/cancel-appoinment', authUser, cancelAppoinment)
+userRouter.post('/payment/cash', authUser, cashPayment)
 userRouter.post('/khalti/initiate', authUser, khaltiInitiate)
 userRouter.post('/khalti/verify', authUser, khaltiVerify)
 export default userRouter

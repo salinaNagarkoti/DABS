@@ -102,6 +102,26 @@ const MyAppoinments = () => {
         }
     }, [token])
 
+    const handleCashInHand = async (appoinmentId) => {
+        try {
+            const { data } = await axios.post(
+                `${backendUrl}/api/user/payment/cash`,
+                { appoinmentId },
+                { headers: { token } }
+            )
+
+            if (data.success) {
+                toast.success('Cash payment recorded')
+                getUserAppoinments()
+            } else {
+                toast.error(data.message || 'Unable to record cash payment')
+            }
+        } catch (error) {
+            console.log(error)
+            toast.error(error.message)
+        }
+    }
+
     return (
         <div>
             <p className="pb-3 mt-12 font-medium text-zinc-700 border-b">
@@ -146,6 +166,14 @@ const MyAppoinments = () => {
                             )}
 
                             {/* Pay Online */}
+                            {!item.cancelled && !item.payment && !item.isCompleted && (
+                                <button
+                                    onClick={() => handleCashInHand(item._id)}
+                                    className="text-sm text-stone-500 text-center sm:min-w-48 py-2 border rounded hover:bg-primary hover:text-white transition-all duration-300"
+                                >
+                                    Cash in Hand
+                                </button>
+                            )}
                             {!item.cancelled && !item.payment && !item.isCompleted && (
                                 <button
                                     onClick={() => appoinnmentKhalti(item._id)}
