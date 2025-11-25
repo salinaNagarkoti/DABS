@@ -115,60 +115,123 @@ const updateProfile = async (req, res) => {
 }
 
 //API to book appoinment
+// ALGORITHM USED: EASF (Earliest Available Slot First)
+
 const bookAppoinment = async (req, res) => {
     try {
+        const { userId } = req.user;
+        const { docId, slotDate, slotTime } = req.body;
 
-        const { userId } = req.user
-        const { docId, slotDate, slotTime } = req.body
-        const docData = await doctorModel.findById(docId).select('-password')
+        const docData = await doctorModel.findById(docId).select('-password');
+        if (!docData) {
+            return res.json({ success: false, message: "Doctor not found" });
+        }
 
         if (!docData.available) {
-            return res.json({ success: false, message: 'Doctor not available' })
+            return res.json({ success: false, message: "Doctor not available" });
         }
-        let slots_booked = docData.slots_booked || {}
 
-        //checking for slot availability
-        if (slots_booked[slotDate]) {
-            if (slots_booked[slotDate].includes(slotTime)) {
-                return res.json({ success: false, message: 'Slot not available' })
-            } else {
-                slots_booked[slotDate].push(slotTime)
+        // Initialize booked slots object
+        let slots_booked = docData.slots_booked || {};
+
+        // -------------------------------
+        // 🔹 1) EASF Algorithm Backend Auto-Selection (optional)
+        // -------------------------------
+        let finalSlotDate = slotDate;
+        let finalSlotTime = slotTime;
+
+        if (!slotDate || !slotTime) {
+            // If slot not provided → pick earliest automatic slot
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            let found = false;
+
+            for (let i = 0; i < 7 && !found; i++) {
+                const dayDate = new Date(today);
+                dayDate.setDate(today.getDate() + i);
+
+                const dayKey = `${dayDate.getDate()}_${dayDate.getMonth() + 1}_${dayDate.getFullYear()}`;
+
+                for (let hour = 10; hour < 21; hour++) {
+                    for (let min of [0, 30]) {
+                        const slotObj = new Date(dayDate);
+                        slotObj.setHours(hour, min, 0, 0);
+
+                        const timeString = slotObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+                        const isBooked = slots_booked[dayKey]?.includes(timeString);
+
+                        if (!isBooked && slotObj > new Date()) {
+                            // EARLIEST SLOT FOUND
+                            finalSlotDate = dayKey;
+                            finalSlotTime = timeString;
+                            found = true;
+                            break;
+                        }
+                    }
+                }
             }
-        } else {
-            slots_booked[slotDate] = []
-            slots_booked[slotDate].push(slotTime)
-            //slots_booked[slotDate] = [slotTime]
 
+            if (!found) {
+                return res.json({ success: false, message: "No available slots found" });
+            }
         }
 
-        const userData = await userModel.findById(userId).select('-password')
+        // -------------------------------
+        // 🔹 2) Manual Slot Booking (when frontend sends slot)
+        // -------------------------------
 
-        delete docData.slots_booked
+        if (!slots_booked[finalSlotDate]) {
+            slots_booked[finalSlotDate] = [];
+        }
 
+        if (slots_booked[finalSlotDate].includes(finalSlotTime)) {
+            return res.json({ success: false, message: "Slot already booked" });
+        }
+
+        // Add slot to booked list
+        slots_booked[finalSlotDate].push(finalSlotTime);
+
+        // Fetch user
+        const userData = await userModel.findById(userId).select("-password");
+
+        // Remove booked slots from doctor data before storing appointment
+        const doctorCopy = { ...docData._doc };
+        delete doctorCopy.slots_booked;
+
+        // -------------------------------
+        // 🔹 3) Create Appointment
+        // -------------------------------
         const appoinmentData = {
             userId,
             docId,
             userData,
-            docData,
+            docData: doctorCopy,
             amount: docData.fees,
-            slotTime,
-            slotDate,
-            date: Date.now()
-        }
+            slotTime: finalSlotTime,
+            slotDate: finalSlotDate,
+            date: new Date() // FIXED (no more 1970)
+        };
 
-        const newAppoinment = new appoinmentModel(appoinmentData)
-        await newAppoinment.save()
+        const newAppoinment = new appoinmentModel(appoinmentData);
+        await newAppoinment.save();
 
-        //save new slots data in docData
-        await doctorModel.findByIdAndUpdate(docId, { slots_booked })
+        // Save updated booked slots
+        await doctorModel.findByIdAndUpdate(docId, { slots_booked });
 
-        res.json({ success: true, message: 'appoinment Booked' })
+        return res.json({
+            success: true,
+            message: "Appointment booked successfully",
+            bookedSlot: { slotDate: finalSlotDate, slotTime: finalSlotTime }
+        });
 
     } catch (error) {
         console.log(error);
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: error.message });
     }
-}
+};
+
 
 // API to get user appoinments for frontend my-appoinments page
 const listAppoinment = async (req, res) => {

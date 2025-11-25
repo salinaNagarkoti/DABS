@@ -3,6 +3,8 @@ import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import appoinmentModel from "../models/AppoinmentModel.js"
 
+
+// serch doctor by rank algorithm for doctors
 const rankDoctorsByKeywords = (doctors, query) => {
     const queryWords = query.toLowerCase().split(/\s+/).filter(Boolean)
     if (!queryWords.length) return doctors
@@ -284,7 +286,7 @@ const getTopDoctors = async (req, res) => {
         // Filter by category if provided
         if (category) {
             const categoryNormalized = category.toLowerCase()
-            doctors = doctors.filter(doc => 
+            doctors = doctors.filter(doc =>
                 doc.speciality && doc.speciality.toLowerCase() === categoryNormalized
             )
         }
