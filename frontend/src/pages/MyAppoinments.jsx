@@ -71,23 +71,38 @@ const MyAppoinments = () => {
 
     // 💳 Initialize Khalti payment session
     const appoinnmentKhalti = async (appoinmentId) => {
-        try {
-            const { data } = await axios.post(
-                `${backendUrl}/api/user/khalti/initiate`,
-                { appoinmentId },
-                { headers: { token } }
-            );
+        // try {
+        //     const { data } = await axios.post(
+        //         `${backendUrl}/api/user/khalti/initiate`,
+        //         { appoinmentId },
+        //         { headers: { token } }
+        //     );
 
-            if (data.success && data.payment_url) {
-                // 🔥 Redirect user to Khalti payment page
-                window.location.href = data.payment_url;
-            } else {
-                toast.error(data.message || "Unable to initialize Khalti payment.");
-            }
+        //     if (data.success && data.payment_url) {
+        //         // 🔥 Redirect user to Khalti payment page
+        //         window.location.href = data.payment_url;
+        //     } else {
+        //         toast.error(data.message || "Unable to initialize Khalti payment.");
+        //     }
 
-        } catch (error) {
-            console.log(error);
-            toast.error("Payment initialization failed.");
+        // } catch (error) {
+        //     console.log(error);
+        //     toast.error("Payment initialization failed.");
+        // }
+        const res = await axios.post(
+            `${backendUrl}/api/user/khalti/initiate`,
+            { appoinmentId },
+            { headers: { token } }
+        );
+
+        if (res.data.success) {
+            const { payment_url, pidx } = res.data;
+
+            // Append amount (in rupees) to return_url
+            const returnUrl = new URL(payment_url);
+            returnUrl.searchParams.append("amount", appointment.amount); // appointment.amount = 500
+
+            window.location.href = returnUrl.toString();
         }
     };
 
@@ -184,7 +199,7 @@ const MyAppoinments = () => {
                             )}
 
                             {/* Cancel Appointment */}
-                            {!item.cancelled && !item.isCompleted && (
+                            {!item.cancelled && !item.isCompleted && !item.payment && (
                                 <button
                                     onClick={() => cancelAppoinment(item._id)}
                                     className="text-sm text-stone-500 text-center sm:min-w-48 py-2 border rounded hover:bg-red-600 hover:text-white transition-all duration-300"

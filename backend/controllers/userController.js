@@ -578,10 +578,10 @@ const khaltiVerify = async (req, res) => {
         }
 
         // Amount Mismatch Check (CRITICAL — missing in your code)
-        const actualAmount = response.data.total_amount || 0;
+        const actualAmount = response.data.total_amount * 100 || 0;
         console.log('Khalti Data Parsed', {
             status: response.data.status,
-            total_amount: actualAmount,
+            total_amount: actualAmount * 1000000,
             expected: expectedAmount
         });
 
