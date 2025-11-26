@@ -42,7 +42,7 @@ function DoctorAppoinment() {
                                     {item.payment ? 'Online' : 'Cash'}
                                 </p>
                             </div>
-                            <p className='max-sm:hidden'>{calculateAge(item.userData.dob)}</p>
+                            <p className='max-sm:hidden'>{calculateAge(item.userData.dob) || "-"}</p>
                             <p>{slotDateFormat(item.slotDate)},{item.slotTime}</p>
                             <p>{currency},{item.amount}</p>
                             {

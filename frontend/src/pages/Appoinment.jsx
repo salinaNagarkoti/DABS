@@ -214,6 +214,25 @@ const Appoinment = () => {
     const allSlotsDisabled = selectedDay ? selectedDay.slots.every(slot => slot.disabled) : true
     const canBook = !allSlotsDisabled && !!slotTime
 
+    const [ratingInfo, setRatingInfo] = useState({ averageRating: 0, totalReviews: 0 });
+
+    useEffect(() => {
+        const fetchRating = async () => {
+            try {
+                const { data } = await axios.get(`${backendUrl}/api/rating/doctor/${docId}`);
+                if (data.success) {
+                    setRatingInfo({
+                        averageRating: data.averageRating,
+                        totalReviews: data.totalReviews
+                    });
+                }
+            } catch (error) {
+                console.log(error);
+            }
+        };
+        if (docId) fetchRating();
+    }, [docId, backendUrl]);
+
     return docInfo && (
         <div>
             {/*.......Doctors Details ........... */}
@@ -230,6 +249,18 @@ const Appoinment = () => {
                     <div className='flex items-center gap-2 text-sm mt-1 text-gray-600'>
                         <p>{docInfo.degree} - {docInfo.speciality}</p>
                         <button className='py-0.5 px-2 border text-xs rounded-full'>{docInfo.experience}</button>
+                    </div>
+                    <div className='flex items-center gap-2 mt-2'>
+                        <div className='flex items-center'>
+                            {[...Array(5)].map((_, i) => (
+                                <span key={i} className={i < Math.round(ratingInfo.averageRating) ? 'text-yellow-500' : 'text-gray-300'}>
+                                    ★
+                                </span>
+                            ))}
+                        </div>
+                        <p className='text-sm text-gray-600'>
+                            {ratingInfo.averageRating} ({ratingInfo.totalReviews} reviews)
+                        </p>
                     </div>
                     {/*...... Doctor About ...... */}
                     <div>

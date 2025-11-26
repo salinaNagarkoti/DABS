@@ -24,6 +24,8 @@ export default authUser;
 
 
 
+
+
 // import jwt from "jsonwebtoken"
 
 // //user authentication middleware
