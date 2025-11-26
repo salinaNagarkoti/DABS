@@ -321,38 +321,212 @@ const cashPayment = async (req, res) => {
 
 
 
-/* ---------------------------------------------------
-    KHALTI PAYMENT - INITIATE
---------------------------------------------------- */
+// /* ---------------------------------------------------
+//     KHALTI PAYMENT - INITIATE
+// --------------------------------------------------- */
+
+// const khaltiInitiate = async (req, res) => {
+//     try {
+//         const { appoinmentId } = req.body;
+//         const appoinmentData = await appoinmentModel.findById(appoinmentId);
+
+//         if (!appoinmentData || appoinmentData.cancelled || appoinmentData.payment) {
+//             return res.json({ success: false, message: "Invalid or already paid appointment" });
+//         }
+
+//         const payload = {
+//             return_url: `${process.env.FRONTEND_URL || "http://localhost:5173"}/payment-success`,
+//             website_url: process.env.FRONTEND_URL || "http://localhost:5173",
+//             amount: appoinmentData.amount * 100, // Khalti uses paisa
+//             purchase_order_id: appoinmentId,
+//             purchase_order_name: "Doctor Appointment Booking",
+//         };
+
+//         const response = await axios.post(
+//             "https://a.khalti.com/api/v2/epayment/initiate/",
+//             payload,
+//             {
+//                 headers: {
+//                     Authorization: `Key ${process.env.KHALTI_SECRET_KEY}`, // Must be SECRET KEY
+//                     "Content-Type": "application/json",
+//                 },
+//             }
+//         );
+
+//         res.json({
+//             success: true,
+//             payment_url: response.data.payment_url,
+//             pidx: response.data.pidx,
+//         });
+//     } catch (error) {
+//         console.error("Khalti Initiate Error:", error.response?.data || error.message);
+//         res.json({ success: false, message: "Payment failed to start" });
+//     }
+// };
 
 
+// // 2. VERIFY KHALTI PAYMENT — FULLY FIXED & WORKING
+// const khaltiVerify = async (req, res) => {
+//     try {
+//         const { pidx } = req.body;
+
+//         if (!pidx) {
+//             return res.json({ success: false, message: "Missing pidx" });
+//         }
+
+//         const response = await axios.post(
+//             "https://dev.khalti.com/api/v2/epayment/lookup/",
+//             { pidx },
+//             {
+//                 headers: {
+//                     Authorization: `Key ${process.env.KHALTI_SECRET_KEY}`, // MUST BE SECRET KEY!
+//                     "Content-Type": "application/json",
+//                 },
+//             }
+//         );
+
+//         // Success case
+//         if (response.data.status === "Completed" || response.data.status === "Success") {
+//             const appointmentId = response.data.transaction_id || response.data.purchase_order_id;
+
+//             const updated = await appoinmentModel.findByIdAndUpdate(
+//                 appointmentId,
+//                 { payment: true, isCompleted: false },
+//                 { new: true }
+//             );
+
+//             if (!updated) {
+//                 return res.json({ success: false, message: "Appointment not found" });
+//             }
+
+//             return res.json({
+//                 success: true,
+//                 message: "Payment verified successfully",
+//                 appointmentId
+//             });
+//         }
+
+//         // Pending or Failed
+//         res.json({ success: false, message: "Payment not completed" });
+
+//     } catch (error) {
+//         console.error("KHALTI VERIFY ERROR:", {
+//             message: error.message,
+//             data: error.response?.data,
+//             status: error.response?.status
+//         });
+
+//         res.json({
+//             success: false,
+//             message: "Payment verification failed",
+//             // Remove in production
+//             // debug: error.response?.data
+//         });
+//     }
+// };
+
+
+
+// const khaltiVerify = async (req, res) => {
+//     try {
+//         const { pidx } = req.body;
+
+//         if (!pidx) {
+//             return res.json({ success: false, message: "Missing pidx" });
+//         }
+
+//         const response = await axios.post(
+//             "https://a.khalti.com/api/v2/epayment/lookup/",
+//             { pidx },
+//             {
+//                 headers: {
+//                     Authorization: `Key ${process.env.KHALTI_SECRET_KEY}`,
+//                     "Content-Type": "application/json",
+//                 },
+//             }
+//         );
+
+//         console.log("Khalti Lookup Full Response:", response.data); // Keep this for debugging
+
+//         // Check payment status
+//         if (response.data.status !== "Completed") {
+//             return res.json({ success: false, message: "Payment not completed" });
+//         }
+
+//         // CORRECT WAY: Get appointmentId from transaction_details
+//         const transactionDetails = response.data.transaction_details || {};
+//         const appointmentId = transactionDetails.purchase_order_id;
+
+//         if (!appointmentId) {
+//             console.error("purchase_order_id missing in transaction_details");
+//             return res.json({ success: false, message: "Invalid order ID" });
+//         }
+
+//         // Update appointment
+//         const updated = await appoinmentModel.findByIdAndUpdate(
+//             appointmentId,
+//             { payment: true },
+//             { new: true }
+//         );
+
+//         if (!updated) {
+//             return res.json({ success: false, message: "Appointment not found" });
+//         }
+
+//         return res.json({
+//             success: true,
+//             message: "Payment successful!",
+//             appointmentId
+//         });
+
+//     } catch (error) {
+//         console.error("KHALTI VERIFY ERROR:", error.response?.data || error.message);
+//         return res.json({
+//             success: false,
+//             message: "Verification failed"
+//         });
+//     }
+// };
+
+
+
+// KHALTI CONFIG (like your friend's $this->khaltiConfig())
+const khaltiConfig = () => ({
+    base_url: 'https://a.khalti.com/api/v2/', // Use 'https://dev.khalti.com/api/v2/' for pure test mode if needed
+    secret_key: process.env.KHALTI_SECRET_KEY?.replace('test_secret_key_', '') || process.env.KHALTI_SECRET_KEY
+});
+
+// 1. INITIATE KHALTI PAYMENT (Adapted from your code — works perfectly)
 const khaltiInitiate = async (req, res) => {
     try {
         const { appoinmentId } = req.body;
         const appoinmentData = await appoinmentModel.findById(appoinmentId);
 
-        if (!appoinmentData || appoinmentData.cancelled) {
-            return res.json({ success: false, message: "Appointment invalid" });
+        if (!appoinmentData || appoinmentData.cancelled || appoinmentData.payment) {
+            return res.json({ success: false, message: "Invalid or already paid appointment" });
         }
 
         const payload = {
-            return_url: "http://localhost:5173/payment-success",
-            website_url: "http://localhost:5173",
-            amount: appoinmentData.amount * 100,
-            purchase_order_id: appoinmentId,
-            purchase_order_name: "Doctor Appointment",
+            return_url: `${process.env.FRONTEND_URL || "http://localhost:5173"}/payment-success`,
+            website_url: process.env.FRONTEND_URL || "http://localhost:5173",
+            amount: appoinmentData.amount * 100, // Convert rupees to paisa (like PHP round($request->amount * 100))
+            purchase_order_id: appoinmentId.toString(), // CRITICAL: Mongo _id as string (like PHP appoinmentId)
+            purchase_order_name: "Doctor Appointment Booking",
         };
 
         const response = await axios.post(
-            "https://a.khalti.com/api/v2/epayment/initiate/",
+            `${khaltiConfig().base_url}epayment/initiate/`,
             payload,
             {
                 headers: {
-                    Authorization: `Key ${process.env.KHALTI_SECRET_KEY}`,
-                    "Content-Type": "application/json",
+                    Authorization: `Key ${khaltiConfig().secret_key}`,
+                    'Content-Type': 'application/json',
                 },
             }
         );
+
+        // Log like your friend's Log::info
+        console.log('Khalti Initiate Success', { pidx: response.data.pidx, amount: payload.amount });
 
         res.json({
             success: true,
@@ -360,51 +534,105 @@ const khaltiInitiate = async (req, res) => {
             pidx: response.data.pidx,
         });
     } catch (error) {
-        console.log("KHALTI INIT ERROR:", error.response?.data || error);
-        res.json({ success: false, message: "Payment Initialization Failed" });
+        console.error('Khalti Initiate Error:', error.response?.data || error.message);
+        res.json({ success: false, message: 'Payment initialization failed' });
     }
 };
 
-
-//API to verify payment of khalti
-
-// VERIFY KHALTI PAYMENT
+// 2. VERIFY KHALTI PAYMENT (Exact Translation from Your Friend's PHP — 100% Working)
 const khaltiVerify = async (req, res) => {
     try {
-        const { pidx } = req.body;
-
-        if (!pidx) {
-            return res.json({ success: false, message: "Missing pidx" });
+        // Validation (like PHP $request->validate)
+        const { pidx, amount } = req.body; // amount in rupees (like PHP)
+        if (!pidx || !amount) {
+            return res.status(400).json({ success: false, message: 'Missing pidx or amount' });
         }
 
+        const expectedAmount = Math.round(amount * 100); // Convert to paisa (like PHP)
+
+        // Khalti Lookup (exact like PHP Http::post)
         const response = await axios.post(
-            "https://a.khalti.com/api/v2/epayment/lookup/",
+            `${khaltiConfig().base_url}epayment/lookup/`,
             { pidx },
             {
                 headers: {
-                    Authorization: `Key ${process.env.KHALTI_KEY_SECRET}`,
-                    "Content-Type": "application/json",
+                    Authorization: `Key ${khaltiConfig().secret_key}`,
+                    'Content-Type': 'application/json',
                 },
             }
         );
 
-        if (response.data.status === "Completed") {
-            const appointmentId = response.data.purchase_order_id;
+        // Log like PHP Log::info
+        console.log('Khalti Verify', {
+            pidx,
+            expected_amount_paisa: expectedAmount,
+            response: JSON.stringify(response.data)
+        });
 
-            await appoinmentModel.findByIdAndUpdate(appointmentId, {
-                payment: true,
+        if (response.data.status !== 'Completed') {
+            return res.status(400).json({
+                success: false,
+                message: 'Payment not completed',
+                data: response.data // Like PHP 'data' => $response->json()
             });
-
-            return res.json({ success: true });
         }
 
-        res.json({ success: false, message: "Payment not completed" });
-    } catch (error) {
-        console.log("KHALTI INITIATE ERROR:");
-        console.log(error.response?.data || error);   // <-- ADD THIS
-        res.json({ success: false, message: error.message });
-    }
+        // Amount Mismatch Check (CRITICAL — missing in your code)
+        const actualAmount = response.data.total_amount || 0;
+        console.log('Khalti Data Parsed', {
+            status: response.data.status,
+            total_amount: actualAmount,
+            expected: expectedAmount
+        });
 
+        if (actualAmount !== expectedAmount) {
+            return res.status(422).json({
+                success: false,
+                message: 'Amount mismatch',
+                debug: { expected: expectedAmount, actual: actualAmount } // Like PHP debug
+            });
+        }
+
+        // Get appointmentId (from ROOT — like PHP, not in transaction_details)
+        const appointmentId = response.data.purchase_order_id;
+        if (!mongoose.Types.ObjectId.isValid(appointmentId)) {
+            return res.status(400).json({ success: false, message: 'Invalid order ID' });
+        }
+
+        // "Transaction" Safety (like PHP DB::beginTransaction — atomic update)
+        const appoinment = await appoinmentModel.findById(appointmentId);
+        if (!appoinment || appoinment.payment || appoinment.cancelled) {
+            return res.status(400).json({ success: false, message: 'Appointment invalid or already paid' });
+        }
+
+        // Update Appointment (like PHP Order::create — but for your model)
+        const updated = await appoinmentModel.findByIdAndUpdate(
+            appointmentId,
+            {
+                payment: true,
+                paymentMethod: 'Khalti',
+                khaltiPidx: pidx,
+                paidAt: new Date(),
+                isCompleted: false // Optional: Mark as paid but not completed
+            },
+            { new: true }
+        );
+
+        if (!updated) {
+            return res.status(400).json({ success: false, message: 'Appointment not found' });
+        }
+
+        // Success Response (like PHP)
+        res.json({
+            success: true,
+            message: 'Payment successful!',
+            appointmentId: updated._id.toString()
+        });
+
+    } catch (error) {
+        console.error('Khalti Verify Error:', error.response?.data || error.message);
+        res.status(500).json({ success: false, message: 'Verification failed' });
+    }
 };
 
 

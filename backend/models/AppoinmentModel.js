@@ -11,7 +11,11 @@ const appoinmentSchema = new mongoose.Schema({
     date: { type: Number, required: true },
     cancelled: { type: Boolean, default: false },
     payment: { type: Boolean, default: false },
-    isCompleted: { type: Boolean, default: false }
+    isCompleted: { type: Boolean, default: false },
+    payment: { type: Boolean, default: false },
+    paymentMethod: { type: String, default: null },
+    khaltiPidx: { type: String, default: null },
+    paidAt: { type: Date, default: null }
 })
 
 const appoinmentModel = mongoose.models.appoinment || mongoose.model('appoinment', appoinmentSchema)
