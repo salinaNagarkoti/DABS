@@ -71,7 +71,6 @@ const MyAppoinments = () => {
 
     // 💳 Initialize Khalti payment session
     const appoinnmentKhalti = async (appoinmentId) => {
-        console.log("appointment ID", appoinmentId)
         try {
             const appointment = appoinments.find(a => a._id === appoinmentId);
             if (!appointment) return toast.error("Not found");

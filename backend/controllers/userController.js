@@ -338,17 +338,17 @@ const khaltiInitiate = async (req, res) => {
         const amountInRupees = appointment.amount; // e.g., 100, 500, 1000
         const amountInPaisa = amountInRupees * 100;
 
+        console.log("req", req)
+        console.log("res", res)
+        console.log("appoinmentId", appoinmentId)
+
+        const returnUrl = `${process.env.FRONTEND_URL || "http://localhost:5173"}/payment-success?appointmentId=${appoinmentId}&amount=${amountInRupees}`;
         const payload = {
-            return_url: `${process.env.FRONTEND_URL || "http://localhost:5173"}/payment-success?amount=${amountInRupees}`,
+            return_url: returnUrl,
             website_url: process.env.FRONTEND_URL || "http://localhost:5173",
             amount: amountInPaisa,
             purchase_order_id: appoinmentId,
             purchase_order_name: "Test Appointment Booking",
-            customer_info: {
-                name: "Test User",
-                email: "test@example.com",
-                phone: "9800000005"
-            }
         };
 
         const response = await axios.post(
@@ -376,62 +376,45 @@ const khaltiInitiate = async (req, res) => {
     }
 };
 
-// VERIFY PAYMENT (SANDBOX)
+
+
 const khaltiVerify = async (req, res) => {
     try {
-        const { pidx, amount } = req.body;
+        const { pidx, appointmentId, amount } = req.body;
 
-        if (!pidx || !amount) {
-            return res.json({ success: false, message: "Missing pidx or amount" });
+        if (!pidx) return res.json({ success: false, message: "Missing pidx" });
+
+        // Get appointment ID from Khalti OR from frontend (fallback)
+        let finalAppointmentId = appointmentId;
+
+        if (!finalAppointmentId) {
+            const lookup = await axios.post("https://a.khalti.com/api/v2/epayment/lookup/", { pidx }, {
+                headers: { Authorization: `Key ${process.env.KHALTI_SECRET_KEY}` }
+            });
+            finalAppointmentId = lookup.data.purchase_order_id;
         }
 
-        const expectedPaisa = Number(amount) * 100;
+        const appointment = await appoinmentModel.findById(finalAppointmentId);
+        if (!appointment) return res.json({ success: false, message: "Appointment not found" });
+        if (appointment.payment) return res.json({ success: false, message: "Already paid" });
 
-        const response = await axios.post(
-            "https://a.khalti.com/api/v2/epayment/lookup/",
-            { pidx },
-            {
-                headers: {
-                    Authorization: `Key ${khaltiSandboxConfig.secret_key}`,
-                    "Content-Type": "application/json",
-                },
-            }
-        );
-
-        const data = response.data;
-
-        console.log("Khalti Sandbox Lookup:", data);
-
-        if (data.status !== "Completed") {
-            return res.json({ success: false, message: "Payment not completed" });
-        }
-
-        if (data.total_amount !== expectedPaisa) {
+        // Verify amount
+        if (appointment.amount * 100 !== Number(amount) * 100) {
             return res.json({ success: false, message: "Amount mismatch" });
         }
 
-        const appointmentId = data.purchase_order_id;
-
-        const appointment = await appoinmentModel.findById(appointmentId);
-        if (!appointment || appointment.payment) {
-            return res.json({ success: false, message: "Already paid or invalid" });
-        }
-
-        await appoinmentModel.findByIdAndUpdate(appointmentId, {
+        // Mark paid
+        await appoinmentModel.findByIdAndUpdate(finalAppointmentId, {
             payment: true,
-            paymentMethod: "Khalti (Test)",
+            paymentMethod: "Khalti",
             khaltiPidx: pidx,
             paidAt: new Date()
         });
 
-        res.json({
-            success: true,
-            message: "Test Payment Successful!",
-            appointmentId
-        });
+        res.json({ success: true, message: "Payment successful!" });
 
     } catch (error) {
-        console.error("Sandbox Verify Error:", error.response?.response?.data || error.message);
+        console.error(error);
         res.json({ success: false, message: "Verification failed" });
     }
 };

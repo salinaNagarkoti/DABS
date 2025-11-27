@@ -56,76 +56,41 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 const PaymentSuccess = () => {
     const { backendUrl, token } = useContext(AppContext);
-    // const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(true);
 
-    // const pidx = searchParams.get("pidx");
-    // const amount = parseFloat(searchParams.get("amount")); // Pass amount in URL from initiate redirect if needed, or fetch
-
-    // useEffect(() => {
-    //     const verifyPayment = async () => {
-    //         if (!pidx || !amount) {
-    //             toast.error("Missing payment details");
-    //             setLoading(false);
-    //             return navigate("/my-appoinments");
-    //         }
-
-    //         try {
-    //             const { data } = await axios.post(
-    //                 `${backendUrl}/api/user/khalti/verify`,
-    //                 { pidx, amount }, // Send amount (rupees) like PHP
-    //                 { headers: { token } }
-    //             );
-
-    //             if (data.success) {
-    //                 toast.success(data.message);
-    //                 navigate("/my-appoinments");
-    //             } else {
-    //                 toast.error(data.message);
-    //             }
-    //         } catch (error) {
-    //             toast.error(error.response?.data?.message || "Verification failed");
-    //         } finally {
-    //             setLoading(false);
-    //         }
-    //     };
-
-    //     if (pidx) verifyPayment();
-    // }, [pidx, amount, backendUrl, token, navigate]);
     const [searchParams] = useSearchParams();
     const pidx = searchParams.get("pidx");
+    const appointmentId = searchParams.get("appointmentId");
     const amount = searchParams.get("amount"); // in rupees (e.g., "500")
 
     useEffect(() => {
-        if (!pidx || !amount) {
-            toast.error("Invalid payment URL");
-            navigate("/my-appoinments");
-            return;
+        if (!pidx || !appointmentId || !amount) {
+            toast.error("Invalid payment link");
+            return navigate("/my-appoinments");
         }
 
-        const verify = async () => {
+        const verifyPayment = async () => {
             try {
                 const { data } = await axios.post(
-                    backendUrl + "/api/user/khalti/verify",
-                    { pidx, amount: Number(amount) },
-                    { headers: { token } }
+                    `${backendUrl}/api/user/khalti/verify`,
+                    { pidx, appointmentId, amount: Number(amount) },  // ← send appointmentId
+                    { headers: { token } } // token still works if user is logged in
                 );
 
                 if (data.success) {
-                    toast.success("Test Payment Success!");
+                    toast.success("Payment successful!");
                 } else {
-                    toast.error(data.message);
+                    toast.error(data.message || "Payment failed");
                 }
-                navigate("/my-appoinments");
             } catch (err) {
                 toast.error("Verification failed");
-                navigate("/my-appoinments");
             }
+            navigate("/my-appoinments");
         };
 
-        verify();
-    }, []);
+        verifyPayment();
+    }, [pidx, appointmentId, amount]);
 
     if (loading) {
         return (

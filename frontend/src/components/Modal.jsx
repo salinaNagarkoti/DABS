@@ -155,12 +155,7 @@ const Modal = ({
                     >
                         {body}
                     </div>
-                    //   <div
-                    //   style={{ maxHeight: "80vh", overflowY: "auto" }} // Ensures scrolling
-                    //   className={`p-4 ${bodyClass ? bodyClass : ""} break-words`}
-                    // >
-                    //   {body}
-                    // </div>
+
                 )}
                 {actions !== undefined && (
                     <div
