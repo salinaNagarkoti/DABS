@@ -71,38 +71,25 @@ const MyAppoinments = () => {
 
     // 💳 Initialize Khalti payment session
     const appoinnmentKhalti = async (appoinmentId) => {
-        // try {
-        //     const { data } = await axios.post(
-        //         `${backendUrl}/api/user/khalti/initiate`,
-        //         { appoinmentId },
-        //         { headers: { token } }
-        //     );
+        console.log("appointment ID", appoinmentId)
+        try {
+            const appointment = appoinments.find(a => a._id === appoinmentId);
+            if (!appointment) return toast.error("Not found");
 
-        //     if (data.success && data.payment_url) {
-        //         // 🔥 Redirect user to Khalti payment page
-        //         window.location.href = data.payment_url;
-        //     } else {
-        //         toast.error(data.message || "Unable to initialize Khalti payment.");
-        //     }
+            const { data } = await axios.post(
+                backendUrl + "/api/user/khalti/initiate",
+                { appoinmentId },
+                { headers: { token } }
+            );
 
-        // } catch (error) {
-        //     console.log(error);
-        //     toast.error("Payment initialization failed.");
-        // }
-        const res = await axios.post(
-            `${backendUrl}/api/user/khalti/initiate`,
-            { appoinmentId },
-            { headers: { token } }
-        );
-
-        if (res.data.success) {
-            const { payment_url, pidx } = res.data;
-
-            // Append amount (in rupees) to return_url
-            const returnUrl = new URL(payment_url);
-            returnUrl.searchParams.append("amount", appointment.amount); // appointment.amount = 500
-
-            window.location.href = returnUrl.toString();
+            if (data.success) {
+                // This URL will have pidx=... when returned
+                window.location.href = data.payment_url + `&amount=${appointment.amount}`;
+            } else {
+                toast.error("Failed to load Khalti");
+            }
+        } catch (err) {
+            toast.error("Payment error");
         }
     };
 

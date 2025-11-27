@@ -98,29 +98,34 @@ const PaymentSuccess = () => {
     const amount = searchParams.get("amount"); // in rupees (e.g., "500")
 
     useEffect(() => {
-        if (pidx && amount) {
-            verifyPayment();
+        if (!pidx || !amount) {
+            toast.error("Invalid payment URL");
+            navigate("/my-appoinments");
+            return;
         }
-    }, [pidx, amount]);
 
-    const verifyPayment = async () => {
-        try {
-            const { data } = await axios.post(
-                `${backendUrl}/api/user/khalti/verify`,
-                { pidx, amount: Number(amount) }, // send as number (rupees)
-                { headers: { token } }
-            );
+        const verify = async () => {
+            try {
+                const { data } = await axios.post(
+                    backendUrl + "/api/user/khalti/verify",
+                    { pidx, amount: Number(amount) },
+                    { headers: { token } }
+                );
 
-            if (data.success) {
-                toast.success("Payment successful!");
+                if (data.success) {
+                    toast.success("Test Payment Success!");
+                } else {
+                    toast.error(data.message);
+                }
                 navigate("/my-appoinments");
-            } else {
-                toast.error(data.message || "Payment failed");
+            } catch (err) {
+                toast.error("Verification failed");
+                navigate("/my-appoinments");
             }
-        } catch (error) {
-            toast.error("Verification failed");
-        }
-    };
+        };
+
+        verify();
+    }, []);
 
     if (loading) {
         return (
